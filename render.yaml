@@ -1,0 +1,11 @@
+# Used by the "Deploy to Render" button in the README.
+services:
+  - type: web
+    name: live-drawing-app
+    runtime: node
+    plan: free # without this line Render creates a paid instance
+    region: singapore # can't be changed after the service is created
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: "off" # code changes in this repo don't redeploy your copy

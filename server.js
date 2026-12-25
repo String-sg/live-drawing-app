@@ -4,6 +4,27 @@ const http = require('http').createServer(app);
 const io = require('socket.io')(http);
 const path = require('path');
 
+// Google Analytics is off unless the person running this copy sets their own ID.
+const GA_MEASUREMENT_ID = (process.env.GA_MEASUREMENT_ID || '').trim();
+const analyticsOn = /^G-[A-Z0-9]+$/i.test(GA_MEASUREMENT_ID);
+if (GA_MEASUREMENT_ID && !analyticsOn) {
+    console.warn('GA_MEASUREMENT_ID should look like G-XXXXXXXXXX. Google Analytics stays off.');
+}
+
+app.get('/analytics.js', (req, res) => {
+    res.type('application/javascript').set('Cache-Control', 'no-cache');
+    if (!analyticsOn) return res.send('// Google Analytics is off.\n');
+    res.send(`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GA_MEASUREMENT_ID}');
+var s = document.createElement('script');
+s.async = true;
+s.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}';
+document.head.appendChild(s);
+`);
+});
+
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -18,6 +39,10 @@ app.get('/student', (req, res) => {
 
 app.get('/console', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'teacher.html'));
+});
+
+app.get('/health', (req, res) => {
+    res.status(200).send('OK');
 });
 
 // Store drawing history for each student and track teachers
